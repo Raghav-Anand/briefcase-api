@@ -29,6 +29,10 @@ type DBClient interface {
 	GetMilestone(ctx context.Context, uid, pid, mid string) (*models.Milestone, error)
 	UpdateMilestone(ctx context.Context, uid, pid, mid string, updates map[string]interface{}) error
 	CompleteMilestone(ctx context.Context, uid, pid, mid string) error
+	UncompleteMilestone(ctx context.Context, uid, pid, mid string) error
+	AddMilestoneTask(ctx context.Context, uid, pid, mid, title string) (string, error)
+	CheckMilestoneTask(ctx context.Context, uid, pid, mid, taskID string, completed bool) error
+	RemoveMilestoneTask(ctx context.Context, uid, pid, mid, taskID string) error
 
 	ListDecisions(ctx context.Context, uid, pid string, limit int) ([]models.Decision, error)
 	GetDecision(ctx context.Context, uid, pid, did string) (*models.Decision, error)

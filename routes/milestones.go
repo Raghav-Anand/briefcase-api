@@ -146,3 +146,90 @@ func completeMilestone(svc *Services) http.HandlerFunc {
 		writeJSON(w, http.StatusOK, map[string]string{"message": "Milestone completed."})
 	}
 }
+
+func uncompleteMilestone(svc *Services) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		claims := claimsFromRequest(r)
+		pid := r.PathValue("id")
+		mid := r.PathValue("mid")
+
+		if err := svc.DB.UncompleteMilestone(r.Context(), claims.UID, pid, mid); err != nil {
+			writeError(w, http.StatusInternalServerError, "Failed to reopen milestone.")
+			return
+		}
+
+		writeJSON(w, http.StatusOK, map[string]string{"message": "Milestone reopened."})
+	}
+}
+
+func addMilestoneTask(svc *Services) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		claims := claimsFromRequest(r)
+		pid := r.PathValue("id")
+		mid := r.PathValue("mid")
+
+		var body struct {
+			Title string `json:"title"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			writeError(w, http.StatusBadRequest, "Invalid request body.")
+			return
+		}
+		if body.Title == "" {
+			writeError(w, http.StatusBadRequest, "title is required.")
+			return
+		}
+
+		taskID, err := svc.DB.AddMilestoneTask(r.Context(), claims.UID, pid, mid, body.Title)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "Failed to add task.")
+			return
+		}
+
+		writeJSON(w, http.StatusCreated, map[string]string{"task_id": taskID})
+	}
+}
+
+func checkMilestoneTask(svc *Services) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		claims := claimsFromRequest(r)
+		pid := r.PathValue("id")
+		mid := r.PathValue("mid")
+		tid := r.PathValue("tid")
+
+		var body struct {
+			Completed *bool `json:"completed"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			writeError(w, http.StatusBadRequest, "Invalid request body.")
+			return
+		}
+		if body.Completed == nil {
+			writeError(w, http.StatusBadRequest, "completed is required.")
+			return
+		}
+
+		if err := svc.DB.CheckMilestoneTask(r.Context(), claims.UID, pid, mid, tid, *body.Completed); err != nil {
+			writeError(w, http.StatusInternalServerError, "Failed to update task.")
+			return
+		}
+
+		writeJSON(w, http.StatusOK, map[string]string{"message": "Task updated."})
+	}
+}
+
+func removeMilestoneTask(svc *Services) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		claims := claimsFromRequest(r)
+		pid := r.PathValue("id")
+		mid := r.PathValue("mid")
+		tid := r.PathValue("tid")
+
+		if err := svc.DB.RemoveMilestoneTask(r.Context(), claims.UID, pid, mid, tid); err != nil {
+			writeError(w, http.StatusInternalServerError, "Failed to remove task.")
+			return
+		}
+
+		writeJSON(w, http.StatusOK, map[string]string{"message": "Task removed."})
+	}
+}

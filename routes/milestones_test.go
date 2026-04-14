@@ -193,3 +193,151 @@ func TestCompleteMilestone(t *testing.T) {
 		}
 	})
 }
+
+func TestUncompleteMilestone(t *testing.T) {
+	t.Run("reopens milestone", func(t *testing.T) {
+		var reopened string
+		db := &fakeDB{
+			uncompleteMilestone: func(_ context.Context, _, _, mid string) error {
+				reopened = mid
+				return nil
+			},
+		}
+
+		r := httptest.NewRequest("POST", "/api/projects/p/milestones/m1/uncomplete", nil)
+		r = r.WithContext(authedCtx("u"))
+		r.SetPathValue("id", "p")
+		r.SetPathValue("mid", "m1")
+		w := httptest.NewRecorder()
+
+		uncompleteMilestone(fakeSvc(db))(w, r)
+
+		if w.Code != http.StatusOK {
+			t.Fatalf("expected 200, got %d", w.Code)
+		}
+		if reopened != "m1" {
+			t.Errorf("expected to reopen 'm1', got %q", reopened)
+		}
+	})
+}
+
+func TestAddMilestoneTask(t *testing.T) {
+	t.Run("adds task and returns task_id", func(t *testing.T) {
+		db := &fakeDB{
+			addMilestoneTask: func(_ context.Context, _, _, _, title string) (string, error) {
+				return "task-99", nil
+			},
+		}
+
+		body, _ := json.Marshal(map[string]any{"title": "Write tests"})
+		r := httptest.NewRequest("POST", "/api/projects/p/milestones/m1/tasks", bytes.NewReader(body))
+		r = r.WithContext(authedCtx("u"))
+		r.SetPathValue("id", "p")
+		r.SetPathValue("mid", "m1")
+		w := httptest.NewRecorder()
+
+		addMilestoneTask(fakeSvc(db))(w, r)
+
+		if w.Code != http.StatusCreated {
+			t.Fatalf("expected 201, got %d: %s", w.Code, w.Body.String())
+		}
+		var resp map[string]any
+		json.NewDecoder(w.Body).Decode(&resp)
+		if resp["task_id"] != "task-99" {
+			t.Errorf("expected task_id 'task-99', got %v", resp["task_id"])
+		}
+	})
+
+	t.Run("requires title", func(t *testing.T) {
+		body, _ := json.Marshal(map[string]any{})
+		r := httptest.NewRequest("POST", "/api/projects/p/milestones/m/tasks", bytes.NewReader(body))
+		r = r.WithContext(authedCtx("u"))
+		r.SetPathValue("id", "p")
+		r.SetPathValue("mid", "m")
+		w := httptest.NewRecorder()
+
+		addMilestoneTask(fakeSvc(&fakeDB{}))(w, r)
+
+		if w.Code != http.StatusBadRequest {
+			t.Errorf("expected 400, got %d", w.Code)
+		}
+	})
+}
+
+func TestCheckMilestoneTask(t *testing.T) {
+	t.Run("marks task completed", func(t *testing.T) {
+		var gotTaskID string
+		var gotCompleted bool
+		db := &fakeDB{
+			checkMilestoneTask: func(_ context.Context, _, _, _, taskID string, completed bool) error {
+				gotTaskID = taskID
+				gotCompleted = completed
+				return nil
+			},
+		}
+
+		body, _ := json.Marshal(map[string]any{"completed": true})
+		r := httptest.NewRequest("PATCH", "/api/projects/p/milestones/m1/tasks/t1", bytes.NewReader(body))
+		r = r.WithContext(authedCtx("u"))
+		r.SetPathValue("id", "p")
+		r.SetPathValue("mid", "m1")
+		r.SetPathValue("tid", "t1")
+		w := httptest.NewRecorder()
+
+		checkMilestoneTask(fakeSvc(db))(w, r)
+
+		if w.Code != http.StatusOK {
+			t.Fatalf("expected 200, got %d: %s", w.Code, w.Body.String())
+		}
+		if gotTaskID != "t1" {
+			t.Errorf("expected task 't1', got %q", gotTaskID)
+		}
+		if !gotCompleted {
+			t.Errorf("expected completed=true")
+		}
+	})
+
+	t.Run("requires completed field", func(t *testing.T) {
+		body, _ := json.Marshal(map[string]any{})
+		r := httptest.NewRequest("PATCH", "/api/projects/p/milestones/m/tasks/t", bytes.NewReader(body))
+		r = r.WithContext(authedCtx("u"))
+		r.SetPathValue("id", "p")
+		r.SetPathValue("mid", "m")
+		r.SetPathValue("tid", "t")
+		w := httptest.NewRecorder()
+
+		checkMilestoneTask(fakeSvc(&fakeDB{}))(w, r)
+
+		if w.Code != http.StatusBadRequest {
+			t.Errorf("expected 400, got %d", w.Code)
+		}
+	})
+}
+
+func TestRemoveMilestoneTask(t *testing.T) {
+	t.Run("removes task", func(t *testing.T) {
+		var removedID string
+		db := &fakeDB{
+			removeMilestoneTask: func(_ context.Context, _, _, _, taskID string) error {
+				removedID = taskID
+				return nil
+			},
+		}
+
+		r := httptest.NewRequest("DELETE", "/api/projects/p/milestones/m1/tasks/t1", nil)
+		r = r.WithContext(authedCtx("u"))
+		r.SetPathValue("id", "p")
+		r.SetPathValue("mid", "m1")
+		r.SetPathValue("tid", "t1")
+		w := httptest.NewRecorder()
+
+		removeMilestoneTask(fakeSvc(db))(w, r)
+
+		if w.Code != http.StatusOK {
+			t.Fatalf("expected 200, got %d: %s", w.Code, w.Body.String())
+		}
+		if removedID != "t1" {
+			t.Errorf("expected to remove 't1', got %q", removedID)
+		}
+	})
+}

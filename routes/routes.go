@@ -32,6 +32,12 @@ func Register(mux *http.ServeMux, v *middleware.Validator, svc *Services) {
 	mux.Handle("POST /api/projects/{id}/milestones", auth(createMilestone(svc)))
 	mux.Handle("PATCH /api/projects/{id}/milestones/{mid}", auth(updateMilestone(svc)))
 	mux.Handle("POST /api/projects/{id}/milestones/{mid}/complete", auth(completeMilestone(svc)))
+	mux.Handle("POST /api/projects/{id}/milestones/{mid}/uncomplete", auth(uncompleteMilestone(svc)))
+
+	// Milestone tasks
+	mux.Handle("POST /api/projects/{id}/milestones/{mid}/tasks", auth(addMilestoneTask(svc)))
+	mux.Handle("PATCH /api/projects/{id}/milestones/{mid}/tasks/{tid}", auth(checkMilestoneTask(svc)))
+	mux.Handle("DELETE /api/projects/{id}/milestones/{mid}/tasks/{tid}", auth(removeMilestoneTask(svc)))
 
 	// Decisions (read-only from API)
 	mux.Handle("GET /api/projects/{id}/decisions", auth(listDecisions(svc)))
