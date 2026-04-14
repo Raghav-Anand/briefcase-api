@@ -6,8 +6,9 @@ import (
 )
 
 var allowedOrigins = []string{
-	"https://briefcase.web.app",
-	"https://briefcase.firebaseapp.com",
+	"https://briefcase-planner.web.app",
+	"https://briefcase-planner.firebaseapp.com",
+	"https://briefcase-planner.com",
 	"http://localhost:5173",
 }
 
