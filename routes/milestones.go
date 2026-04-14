@@ -30,9 +30,10 @@ func createMilestone(svc *Services) http.HandlerFunc {
 		pid := r.PathValue("id")
 
 		var body struct {
-			Title       string `json:"title"`
-			Description string `json:"description"`
-			DueDate     string `json:"due_date"`
+			Title       string                      `json:"title"`
+			Description string                      `json:"description"`
+			DueDate     string                      `json:"due_date"`
+			Tasks       []models.MilestoneTaskInput `json:"tasks"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			writeError(w, http.StatusBadRequest, "Invalid request body.")
@@ -46,6 +47,7 @@ func createMilestone(svc *Services) http.HandlerFunc {
 		input := &models.CreateMilestoneInput{
 			Title:       body.Title,
 			Description: body.Description,
+			Tasks:       body.Tasks,
 		}
 		if body.DueDate != "" {
 			t, err := time.Parse(time.RFC3339, body.DueDate)
@@ -169,7 +171,8 @@ func addMilestoneTask(svc *Services) http.HandlerFunc {
 		mid := r.PathValue("mid")
 
 		var body struct {
-			Title string `json:"title"`
+			Title    string `json:"title"`
+			RepoName string `json:"repo_name"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			writeError(w, http.StatusBadRequest, "Invalid request body.")
@@ -180,7 +183,7 @@ func addMilestoneTask(svc *Services) http.HandlerFunc {
 			return
 		}
 
-		taskID, err := svc.DB.AddMilestoneTask(r.Context(), claims.UID, pid, mid, body.Title)
+		taskID, err := svc.DB.AddMilestoneTask(r.Context(), claims.UID, pid, mid, body.Title, body.RepoName)
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "Failed to add task.")
 			return

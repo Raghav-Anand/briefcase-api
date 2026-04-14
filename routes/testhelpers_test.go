@@ -37,7 +37,7 @@ type fakeDB struct {
 	updateMilestone   func(context.Context, string, string, string, map[string]interface{}) error
 	completeMilestone   func(context.Context, string, string, string) error
 	uncompleteMilestone func(context.Context, string, string, string) error
-	addMilestoneTask    func(context.Context, string, string, string, string) (string, error)
+	addMilestoneTask    func(context.Context, string, string, string, string, string) (string, error)
 	checkMilestoneTask  func(context.Context, string, string, string, string, bool) error
 	removeMilestoneTask func(context.Context, string, string, string, string) error
 	listDecisions     func(context.Context, string, string, int) ([]models.Decision, error)
@@ -142,9 +142,9 @@ func (f *fakeDB) UncompleteMilestone(ctx context.Context, uid, pid, mid string) 
 	}
 	return nil
 }
-func (f *fakeDB) AddMilestoneTask(ctx context.Context, uid, pid, mid, title string) (string, error) {
+func (f *fakeDB) AddMilestoneTask(ctx context.Context, uid, pid, mid, title, repoName string) (string, error) {
 	if f.addMilestoneTask != nil {
-		return f.addMilestoneTask(ctx, uid, pid, mid, title)
+		return f.addMilestoneTask(ctx, uid, pid, mid, title, repoName)
 	}
 	return "task-1", nil
 }

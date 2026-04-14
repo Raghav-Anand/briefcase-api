@@ -224,7 +224,7 @@ func TestUncompleteMilestone(t *testing.T) {
 func TestAddMilestoneTask(t *testing.T) {
 	t.Run("adds task and returns task_id", func(t *testing.T) {
 		db := &fakeDB{
-			addMilestoneTask: func(_ context.Context, _, _, _, title string) (string, error) {
+			addMilestoneTask: func(_ context.Context, _, _, _, title, _ string) (string, error) {
 				return "task-99", nil
 			},
 		}
