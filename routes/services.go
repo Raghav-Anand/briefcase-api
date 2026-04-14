@@ -38,6 +38,11 @@ type DBClient interface {
 
 	GetDoc(ctx context.Context, uid, pid, did string, gcs *storage.GCSClient) (*models.RepoDoc, error)
 	ListDocs(ctx context.Context, uid, pid string, docType *string) ([]models.RepoDocMeta, error)
+
+	AddRepo(ctx context.Context, uid, pid string, r *models.CreateRepoInput) (string, error)
+	ListRepos(ctx context.Context, uid, pid string) ([]models.Repo, error)
+	UpdateRepo(ctx context.Context, uid, pid, rid string, updates map[string]interface{}) error
+	RemoveRepo(ctx context.Context, uid, pid, rid string) error
 }
 
 // Services bundles all backend dependencies shared by route handlers.

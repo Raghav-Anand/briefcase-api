@@ -44,4 +44,10 @@ func Register(mux *http.ServeMux, v *middleware.Validator, svc *Services) {
 	// Docs (read-only from API)
 	mux.Handle("GET /api/projects/{id}/docs", auth(listDocs(svc)))
 	mux.Handle("GET /api/projects/{id}/docs/{did}", auth(getDoc(svc)))
+
+	// Repos
+	mux.Handle("GET /api/projects/{id}/repos", auth(listRepos(svc)))
+	mux.Handle("POST /api/projects/{id}/repos", auth(addRepo(svc)))
+	mux.Handle("PATCH /api/projects/{id}/repos/{rid}", auth(updateRepo(svc)))
+	mux.Handle("DELETE /api/projects/{id}/repos/{rid}", auth(removeRepo(svc)))
 }
