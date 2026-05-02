@@ -17,7 +17,7 @@ func TestListDocs(t *testing.T) {
 		db := &fakeDB{
 			listDocs: func(_ context.Context, _, _ string, _ *string) ([]models.RepoDocMeta, error) {
 				return []models.RepoDocMeta{
-					{ID: "doc-1", Title: "API Reference", DocType: "api_docs", Format: "markdown"},
+					{ID: "doc-1", Title: "API Reference", DocType: "api_docs", Format: "markdown", Summary: "Overview of the API", Headings: []string{"Introduction", "Endpoints"}},
 				}, nil
 			},
 		}
@@ -37,6 +37,14 @@ func TestListDocs(t *testing.T) {
 		docs := body["docs"].([]any)
 		if len(docs) != 1 {
 			t.Errorf("expected 1 doc, got %d", len(docs))
+		}
+		doc := docs[0].(map[string]any)
+		if doc["summary"] != "Overview of the API" {
+			t.Errorf("expected summary, got %v", doc["summary"])
+		}
+		headings := doc["headings"].([]any)
+		if len(headings) != 2 || headings[0] != "Introduction" {
+			t.Errorf("unexpected headings: %v", headings)
 		}
 	})
 
@@ -83,11 +91,13 @@ func TestGetDoc(t *testing.T) {
 		db := &fakeDB{
 			getDoc: func(_ context.Context, _, _, did string, _ *storage.GCSClient) (*models.RepoDoc, error) {
 				return &models.RepoDoc{
-					ID:      did,
-					Title:   "Architecture",
-					DocType: "architecture",
-					Format:  "mermaid",
-					Content: "graph TD...",
+					ID:       did,
+					Title:    "Architecture",
+					DocType:  "architecture",
+					Format:   "markdown",
+					Summary:  "System architecture overview",
+					Headings: []string{"Overview", "Services"},
+					Content:  "graph TD...",
 				}, nil
 			},
 		}
@@ -107,6 +117,13 @@ func TestGetDoc(t *testing.T) {
 		json.NewDecoder(w.Body).Decode(&body)
 		if body["content"] != "graph TD..." {
 			t.Errorf("expected content, got %v", body["content"])
+		}
+		if body["summary"] != "System architecture overview" {
+			t.Errorf("expected summary, got %v", body["summary"])
+		}
+		headings := body["headings"].([]any)
+		if len(headings) != 2 || headings[0] != "Overview" {
+			t.Errorf("unexpected headings: %v", headings)
 		}
 	})
 

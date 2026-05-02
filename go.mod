@@ -2,7 +2,7 @@ module github.com/raghav-anand/briefcase-api
 
 go 1.23.0
 
-require github.com/raghav-anand/briefcase-internal v0.5.1
+require github.com/raghav-anand/briefcase-internal v0.6.0
 
 require (
 	cloud.google.com/go v0.112.1 // indirect
